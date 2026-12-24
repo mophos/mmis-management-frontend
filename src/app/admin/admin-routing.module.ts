@@ -24,6 +24,7 @@ import { PageNotFoundComponent } from 'app/page-not-found/page-not-found.compone
 import { ApproveComponent } from './approve/approve.component';
 import { ReportComponent } from './report/report.component';
 import { BackupComponent } from './backup/backup.component';
+import { ApiKeysComponent } from './api-keys/api-keys.component';
 import { WarehouseComponent } from './warehouse/warehouse.component'
 
 const routes: Routes = [
@@ -54,6 +55,7 @@ const routes: Routes = [
       { path: 'holiday', component: HolidayComponent },
       { path: 'report', component: ReportComponent },
       { path: 'backup', component: BackupComponent },
+      { path: 'api-keys', component: ApiKeysComponent },
       { path: 'warehouse', component: WarehouseComponent }
     ]
   }

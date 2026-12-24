@@ -1,0 +1,115 @@
+<nav class="breadcrumb">
+  <a class="breadcrumb-item" href="javascript://" routerLink="/admin">หน้าหลัก</a>
+  <span class="breadcrumb-item active">API Key</span>
+</nav>
+
+<div class="alert alert-info">
+  <div class="alert-items">
+    <div class="alert-item static">
+      <span class="alert-text">
+        API Key ใช้ให้ระบบของโรงพยาบาลดึงข้อมูลดิบ (อ่านอย่างเดียว) ผ่าน
+        <code>{{ openApiBase }}</code> โดยส่ง key ใน header <code>X-API-Key</code> ·
+        ใช้ได้ {{ minDays }}–{{ maxDays }} วัน ต้องสร้างใหม่ก่อนหมดอายุ (ตัวใหม่กับตัวเก่าใช้คู่กันได้) ·
+        ใช้งานพร้อมกันได้ไม่เกิน {{ maxActive }} ตัว · ห้ามส่ง key ในกลุ่มแชทหรืออีเมลที่หลายคนเห็น
+      </span>
+    </div>
+  </div>
+</div>
+
+<button class="btn btn-success btn-sm" (click)="openCreate()">
+  <clr-icon shape="plus"></clr-icon> สร้าง API Key
+</button>
+<span class="muted">ใช้งานอยู่ {{ activeCount }} / {{ maxActive }}</span>
+
+<clr-datagrid [style.height.%]="75">
+  <clr-dg-column style="width: 160px;">Key</clr-dg-column>
+  <clr-dg-column [clrDgField]="'name'">ชื่อ</clr-dg-column>
+  <clr-dg-column style="width: 160px;">สร้างโดย</clr-dg-column>
+  <clr-dg-column style="width: 140px;">สร้างเมื่อ</clr-dg-column>
+  <clr-dg-column style="width: 140px;">หมดอายุ</clr-dg-column>
+  <clr-dg-column style="width: 140px;">ใช้ล่าสุด</clr-dg-column>
+  <clr-dg-column style="width: 130px;">สถานะ</clr-dg-column>
+  <clr-dg-column style="width: 90px;">#</clr-dg-column>
+  <clr-dg-placeholder>ยังไม่มี API Key</clr-dg-placeholder>
+
+  <clr-dg-row *clrDgItems="let item of items" [clrDgItem]="item">
+    <clr-dg-cell><code>{{ item.key_prefix }}…</code></clr-dg-cell>
+    <clr-dg-cell>{{ item.name }}</clr-dg-cell>
+    <clr-dg-cell>{{ item.created_by_name || '-' }}</clr-dg-cell>
+    <clr-dg-cell>{{ item.created_at | date:'dd/MM/yyyy HH:mm' }}</clr-dg-cell>
+    <clr-dg-cell>{{ item.expires_at | date:'dd/MM/yyyy HH:mm' }}</clr-dg-cell>
+    <clr-dg-cell>{{ item.last_used_at ? (item.last_used_at | date:'dd/MM/yyyy HH:mm') : 'ยังไม่เคยใช้' }}</clr-dg-cell>
+    <clr-dg-cell [ngSwitch]="status(item)">
+      <span *ngSwitchCase="'active'" class="label label-success">ใช้งาน (อีก {{ daysLeft(item) }} วัน)</span>
+      <span *ngSwitchCase="'expiring'" class="label label-warning">ใกล้หมด (อีก {{ daysLeft(item) }} วัน)</span>
+      <span *ngSwitchCase="'expired'" class="label">หมดอายุ</span>
+      <span *ngSwitchCase="'revoked'" class="label label-danger">ยกเลิกแล้ว</span>
+    </clr-dg-cell>
+    <clr-dg-cell style="text-align: center;">
+      <button *ngIf="status(item) === 'active' || status(item) === 'expiring'"
+        class="btn btn-sm btn-danger wm-small-btn" (click)="revoke(item)">ยกเลิก</button>
+    </clr-dg-cell>
+  </clr-dg-row>
+
+  <clr-dg-footer>
+    {{pagination.firstItem + 1}} - {{pagination.lastItem + 1}} of {{pagination.totalItems}} รายการ
+    <clr-dg-pagination #pagination [clrDgPageSize]="20"></clr-dg-pagination>
+  </clr-dg-footer>
+</clr-datagrid>
+
+<!-- สร้าง key -->
+<clr-modal [(clrModalOpen)]="createModal" [clrModalSize]="'md'" [clrModalClosable]="false" [clrModalStaticBackdrop]="true">
+  <h3 class="modal-title">สร้าง API Key</h3>
+  <div class="modal-body">
+    <section class="form-block">
+      <div class="row" style="line-height:2rem">
+        <div class="col-md-4">ชื่อ</div>
+        <div class="col-md-8">
+          <input type="text" class="form-control" style="width: 100%" maxlength="100" [(ngModel)]="name"
+            placeholder="เช่น ระบบรายงานกลุ่มงานเภสัช">
+        </div>
+        <div class="col-md-4">อายุ (วัน)</div>
+        <div class="col-md-8">
+          <input type="number" class="form-control" [min]="minDays" [max]="maxDays" step="1" [(ngModel)]="days">
+          <span class="muted">{{ minDays }}–{{ maxDays }} วัน</span>
+        </div>
+        <div class="col-md-4">ยืนยันรหัสผ่านของท่าน</div>
+        <div class="col-md-8">
+          <input type="password" class="form-control" style="width: 100%" autocomplete="current-password"
+            [(ngModel)]="password" (keyup.enter)="create()">
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-primary" [disabled]="saving" (click)="create()">สร้าง</button>
+    <button type="button" class="btn btn-danger-outline" [disabled]="saving" (click)="createModal = false; password = ''">ปิด</button>
+  </div>
+</clr-modal>
+
+<!-- แสดง key ครั้งเดียว -->
+<clr-modal [(clrModalOpen)]="newKeyModal" [clrModalSize]="'lg'" [clrModalClosable]="false" [clrModalStaticBackdrop]="true">
+  <h3 class="modal-title">API Key ใหม่</h3>
+  <div class="modal-body">
+    <div class="alert alert-warning">
+      <div class="alert-items">
+        <div class="alert-item static">
+          <span class="alert-text">
+            คัดลอกเก็บไว้ตอนนี้ <b>ระบบจะไม่แสดง key นี้อีก</b> ·
+            หมดอายุ {{ newKeyExpires | date:'dd/MM/yyyy HH:mm' }} · ส่งให้ผู้ใช้แบบตัวต่อตัวเท่านั้น
+          </span>
+        </div>
+      </div>
+    </div>
+    <input #keyInput type="text" class="form-control key-box" readonly [value]="newKey" (focus)="keyInput.select()">
+    <p class="muted">
+      ตัวอย่าง: <code>curl -H "X-API-Key: &lt;key&gt;" {{ openApiBase }}/tables</code>
+    </p>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-primary" (click)="copyKey(keyInput)">คัดลอก</button>
+    <button type="button" class="btn btn-danger-outline" (click)="closeNewKey()">ปิด</button>
+  </div>
+</clr-modal>
+
+<um-loading #loading></um-loading>
