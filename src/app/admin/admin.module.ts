@@ -56,6 +56,8 @@ import { ReportComponent } from './report/report.component';
 import { ReportService } from './report.service';
 import { HtmlPreviewComponent } from './helper/html-preview/html-preview.component';
 import { BackupComponent } from './backup/backup.component';
+import { ApiKeysComponent } from './api-keys/api-keys.component';
+import { ApiKeyService } from './api-key.service';
 import { WarehouseComponent } from './warehouse/warehouse.component';
 import { LocationModalComponent } from './location-modal/location-modal.component';
 // import { AgxTypeaheadModule } from '@siteslave/agx-typeahead';
@@ -101,6 +103,7 @@ import { LocationModalComponent } from './location-modal/location-modal.componen
     ReportComponent,
     HtmlPreviewComponent,
     BackupComponent,
+    ApiKeysComponent,
     WarehouseComponent,
     LocationModalComponent
   ],
@@ -113,6 +116,7 @@ import { LocationModalComponent } from './location-modal/location-modal.componen
     TitleService,
     PositionService,
     SettingService,
+    ApiKeyService,
     BudgetSourceService,
     BudgetTypeService,
     StandardService,
